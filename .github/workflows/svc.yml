@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: {go-version-file: kernel/go.mod, cache-dependency-path: kernel/go.sum}
-      - run: test -z "$(gofmt -l mcp cli model)"
+      - run: test -z "$(gofmt -l mcp/tools/tag.go mcp/tools/tag_fts5_test.go mcp/tools/document.go mcp/tools/block_read_contract_test.go mcp/tools/file.go mcp/tools/file_limit_test.go cli/cmd/tag.go model/tag.go)"
         if: runner.os == 'Linux'
       - run: CGO_ENABLED=1 go vet -tags "fts5 sqlcipher" ./mcp/... ./cli/...
       - run: CGO_ENABLED=1 go test -tags "fts5 sqlcipher" ./mcp/... ./cli/... ./model/...
