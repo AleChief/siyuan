@@ -6,6 +6,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -124,6 +125,14 @@ func normalizeDocumentCreateParentPath(parentPath string) string {
 	return strings.TrimSuffix(path.Clean(parentPath), ".sy")
 }
 
+// documentLoadError 在文档不存在时指出其 ID，其他错误保持原样。
+func documentLoadError(id string, err error) error {
+	if errors.Is(err, model.ErrTreeNotFound) {
+		return fmt.Errorf("document not found: %s", id)
+	}
+	return err
+}
+
 var documentGetCmd = &cobra.Command{
 	Use:   "get --id <id>",
 	Short: "Get document info",
@@ -174,7 +183,7 @@ var documentRemoveCmd = &cobra.Command{
 
 		tree, err := model.LoadTreeByDocID(id)
 		if err != nil {
-			return err
+			return documentLoadError(id, err)
 		}
 
 		if dryRun {
@@ -210,7 +219,7 @@ var documentRenameCmd = &cobra.Command{
 
 		tree, err := model.LoadTreeByDocID(id)
 		if err != nil {
-			return err
+			return documentLoadError(id, err)
 		}
 
 		if dryRun {
@@ -244,7 +253,7 @@ var documentMoveCmd = &cobra.Command{
 
 		tree, err := model.LoadTreeByDocID(id)
 		if err != nil {
-			return err
+			return documentLoadError(id, err)
 		}
 		targetPath, err := resolveDocumentMovePath(toNotebook, toPath, hpath, treenode.ReadDocumentTitle(tree.Root).Text)
 		if err != nil {
@@ -276,7 +285,7 @@ var documentDuplicateCmd = &cobra.Command{
 
 		tree, err := model.LoadTreeByDocID(id)
 		if err != nil {
-			return err
+			return documentLoadError(id, err)
 		}
 
 		if dryRun {
@@ -303,7 +312,7 @@ var documentInfoCmd = &cobra.Command{
 		}
 		info, err := model.GetDocInfo(id)
 		if err != nil {
-			return err
+			return documentLoadError(id, err)
 		}
 		switch outputFormat {
 		case "json":

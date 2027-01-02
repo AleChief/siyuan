@@ -145,4 +145,18 @@ func TestDocumentCommandsRejectOrdinaryBlock(t *testing.T) {
 			}
 		}
 	}
+	// 目标不存在时，错误必须指出传入的 ID。
+	dryRun = false
+	missing := ast.NewNodeID()
+	for _, source := range []*cobra.Command{documentRemoveCmd, documentRenameCmd, documentMoveCmd, documentDuplicateCmd, documentInfoCmd,
+		exportMdCmd, exportHTMLCmd, exportPreviewCmd, exportDocxCmd, exportSYCmd, exportMdZipCmd} {
+		command := &cobra.Command{}
+		for name, value := range map[string]string{"id": missing, "title": "Renamed", "notebook": boxID, "path": "", "hpath": "", "parent": "", "output": "out"} {
+			command.Flags().String(name, value, "")
+		}
+		command.Flags().Int("ref-mode", 4, "")
+		if err := source.RunE(command, nil); err == nil || !strings.HasSuffix(err.Error(), " not found: "+missing) {
+			t.Errorf("%s of a missing document: %v", source.Name(), err)
+		}
+	}
 }

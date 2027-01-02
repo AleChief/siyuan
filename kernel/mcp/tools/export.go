@@ -70,6 +70,14 @@ func exportHandler(args map[string]any) (CallToolResult, error) {
 	}, nil
 }
 
+// exportError 在导出没有结果时区分目标不存在和导出失败。导出函数不返回原因，只能在失败后查询。
+func exportError(id, message string) (CallToolResult, error) {
+	if _, err := loadExistingToolBlock(id); err != nil {
+		return blockToolError(err.Error())
+	}
+	return blockToolError(message)
+}
+
 func exportMd(args map[string]any) (CallToolResult, error) {
 	id, _ := args["id"].(string)
 	if id == "" {
@@ -104,7 +112,7 @@ func exportMd(args map[string]any) (CallToolResult, error) {
 	}
 	hPath, content := model.ExportMarkdownContent(id, opts)
 	if content == "" {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: "export failed or empty"}}, IsError: true}, nil
+		return exportError(id, "export failed or empty")
 	}
 
 	return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("# %s\n\n%s", hPath, content)}}}, nil
@@ -117,7 +125,7 @@ func exportHtml(args map[string]any) (CallToolResult, error) {
 	}
 	_, dom, _ := model.ExportHTML(id, "", false, false, false)
 	if dom == "" {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: "export failed or empty"}}, IsError: true}, nil
+		return exportError(id, "export failed or empty")
 	}
 	return CallToolResult{Content: []ContentItem{{Type: "text", Text: dom}}}, nil
 }
@@ -129,7 +137,7 @@ func exportPreview(args map[string]any) (CallToolResult, error) {
 	}
 	html := model.ExportPreview(id, false, model.RoleAdministrator, nil)
 	if html == "" {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: "export preview failed or empty"}}, IsError: true}, nil
+		return exportError(id, "export preview failed or empty")
 	}
 	return CallToolResult{Content: []ContentItem{{Type: "text", Text: html}}}, nil
 }
@@ -157,7 +165,7 @@ func exportSy(args map[string]any) (CallToolResult, error) {
 	}
 	_, zipPath := model.ExportPandocConvertZip([]string{id}, "", ".sy")
 	if zipPath == "" {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: "export sy failed"}}, IsError: true}, nil
+		return exportError(id, "export sy failed")
 	}
 	return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("exported sy.zip to: %s", zipPath)}}}, nil
 }
@@ -169,7 +177,7 @@ func exportMdZip(args map[string]any) (CallToolResult, error) {
 	}
 	_, zipPath := model.ExportPandocConvertZip([]string{id}, "", ".md")
 	if zipPath == "" {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: "export md-zip failed"}}, IsError: true}, nil
+		return exportError(id, "export md-zip failed")
 	}
 	return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("exported md zip to: %s", zipPath)}}}, nil
 }

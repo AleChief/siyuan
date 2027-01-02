@@ -83,6 +83,14 @@ func TestToolFailureSemantics(t *testing.T) {
 		}
 		result, err = outlineGet(map[string]any{"id": id})
 		assertResult("missing outline", result, err, true, "document not found: "+id)
+		for _, action := range []string{"get", "info", "delete", "rename", "duplicate"} {
+			result, err = documentHandler(map[string]any{"action": action, "id": id, "title": "Renamed"})
+			assertResult("missing document to "+action, result, err, true, "document not found: "+id)
+		}
+		for _, action := range []string{"md", "html", "preview", "sy", "md-zip"} {
+			result, err = exportHandler(map[string]any{"action": action, "id": id})
+			assertResult("missing document to export as "+action, result, err, true, "block not found: "+id)
+		}
 	}
 	result, err := refRefresh(map[string]any{})
 	assertResult("missing reference ID", result, err, true, "id is required")

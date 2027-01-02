@@ -10,6 +10,7 @@ import (
 
 	"github.com/siyuan-note/filelock"
 	"github.com/siyuan-note/siyuan/kernel/model"
+	"github.com/siyuan-note/siyuan/kernel/treenode"
 
 	"github.com/spf13/cobra"
 )
@@ -45,6 +46,9 @@ var exportMdCmd = &cobra.Command{
 			fmt.Printf("[dry-run] Would export markdown for document %s to %s\n", id, output)
 			return nil
 		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
+		}
 
 		_, content := model.ExportMarkdownContent(id, &model.ExportOptions{
 			BlockRefMode:   &refMode,
@@ -73,6 +77,9 @@ var exportHTMLCmd = &cobra.Command{
 			fmt.Printf("[dry-run] Would export HTML for document %s to %s\n", id, output)
 			return nil
 		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
+		}
 
 		_, dom, _ := model.ExportHTML(id, "", false, false, false)
 		return writeExportContent(dom, output)
@@ -96,6 +103,9 @@ var exportPreviewCmd = &cobra.Command{
 			fmt.Printf("[dry-run] Would export preview HTML for document %s to %s\n", id, output)
 			return nil
 		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
+		}
 
 		html := model.ExportPreview(id, false, model.RoleAdministrator, nil)
 		return writeExportContent(html, output)
@@ -118,6 +128,9 @@ var exportDocxCmd = &cobra.Command{
 		if dryRun {
 			fmt.Printf("[dry-run] Would export docx for document %s to %s\n", id, output)
 			return nil
+		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
 		}
 
 		fullPath, err := model.ExportDocx(id, output, false, false)
@@ -146,6 +159,9 @@ var exportSYCmd = &cobra.Command{
 				fmt.Printf("[dry-run] Would export .sy.zip for document %s to temp path\n", id)
 			}
 			return nil
+		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
 		}
 
 		_, zipPath := model.ExportPandocConvertZip([]string{id}, "", ".sy")
@@ -177,6 +193,9 @@ var exportMdZipCmd = &cobra.Command{
 				fmt.Printf("[dry-run] Would export markdown zip for document %s to temp path\n", id)
 			}
 			return nil
+		}
+		if treenode.GetBlockTree(id) == nil {
+			return fmt.Errorf("block not found: %s", id)
 		}
 
 		_, zipPath := model.ExportPandocConvertZip([]string{id}, "", ".md")

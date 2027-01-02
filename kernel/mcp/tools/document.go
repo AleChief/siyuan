@@ -94,6 +94,14 @@ func documentContextHandler(ctx context.Context, args map[string]any) (CallToolR
 	}, nil
 }
 
+// documentLoadError 返回加载文档失败的原因。文档不存在时指出其 ID，同时处理多个文档时才能分清是哪一个。
+func documentLoadError(operation, id string, err error) (CallToolResult, error) {
+	if errors.Is(err, model.ErrTreeNotFound) {
+		return blockToolError("document not found: " + id)
+	}
+	return blockToolError(operation + " failed: " + err.Error())
+}
+
 func documentGet(args map[string]any) (CallToolResult, error) {
 	id, _ := args["id"].(string)
 	if id == "" {
@@ -102,7 +110,7 @@ func documentGet(args map[string]any) (CallToolResult, error) {
 
 	tree, err := model.LoadTreeByBlockID(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("load doc failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("load doc", id, err)
 	}
 
 	b, _ := model.GetBlock(id, tree)
@@ -288,7 +296,7 @@ func documentDelete(args map[string]any) (CallToolResult, error) {
 
 	tree, err := model.LoadTreeByDocID(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("load doc failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("load doc", id, err)
 	}
 
 	if args["dryRun"] == true {
@@ -309,7 +317,7 @@ func documentRename(args map[string]any) (CallToolResult, error) {
 
 	tree, err := model.LoadTreeByDocID(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("load doc failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("load doc", id, err)
 	}
 
 	if err := model.RenameDoc(tree.Box, tree.Path, title); err != nil {
@@ -331,7 +339,7 @@ func documentMove(args map[string]any) (CallToolResult, error) {
 	}
 	tree, err := model.LoadTreeByDocID(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("load doc failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("load doc", id, err)
 	}
 
 	if args["dryRun"] == true {
@@ -352,7 +360,7 @@ func documentDuplicate(args map[string]any) (CallToolResult, error) {
 
 	tree, err := model.LoadTreeByDocID(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("load doc failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("load doc", id, err)
 	}
 
 	sourceID := tree.Root.ID
@@ -404,7 +412,7 @@ func documentInfo(args map[string]any) (CallToolResult, error) {
 
 	info, err := model.GetDocInfo(id)
 	if err != nil {
-		return CallToolResult{Content: []ContentItem{{Type: "text", Text: fmt.Sprintf("get doc info failed: %s", err)}}, IsError: true}, nil
+		return documentLoadError("get doc info", id, err)
 	}
 
 	var sb strings.Builder
